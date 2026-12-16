@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Katalog PETALÉ — Pesan via WhatsApp</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'warm-ivory': '#FAF7F5',
+            'pure-white': '#FFFFFF',
+            'soft-beige': '#EAE0DA',
+            'dusty-rose': '#C87D87',
+            'deep-dusty-rose': '#A85E68',
+            'soft-blush': '#F6ECEE',
+            'dark-charcoal': '#2D2624',
+            'taupe-brown': '#6E625E',
+            'whatsapp-green': '#1F7A4C',
+            'soft-brick-red': '#B84A4A',
+          },
+          fontFamily: {
+            display: ['"Playfair Display"', 'serif'],
+            body: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    .material-symbols-outlined {
+      font-size: 18px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-warm-ivory text-dark-charcoal font-body antialiased">
+  <div id="root"></div>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+    const KURS_USD_IDR = 16000;
+
+    function formatRupiah(usdPrice) {
+      return new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        maximumFractionDigits: 0,
+      }).format(usdPrice * KURS_USD_IDR);
+    }
+
+    function ProductCard({ thumbnail, title, category, price }) {
+      const waMessage = `Halo, saya mau pesan ${title}. Apakah masih tersedia?`;
+      const waUrl = `https://wa.me/62812xxxx?text=${encodeURIComponent(waMessage)}`;
+
+      return (
+        <article className="h-full flex flex-col bg-pure-white border border-soft-beige rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+          <div className="aspect-square w-full bg-pure-white p-3 border-b border-soft-beige/60 flex items-center justify-center overflow-hidden">
+            <img
+              src={thumbnail}
+              alt={title}
+              className="w-full h-full object-contain"
+              loading="lazy"
+            />
+          </div>
+
+          <div className="flex flex-col flex-1 p-2.5 sm:p-3 gap-1">
+            <span className="self-start text-[11px] font-medium capitalize text-deep-dusty-rose bg-soft-blush px-2 py-0.5 rounded-full">
+              {category}
+            </span>
+            <h2 className="text-xs sm:text-sm font-semibold text-dark-charcoal line-clamp-2 leading-snug">
+              {title}
+            </h2>
+
+            <div className="mt-auto pt-1.5">
+              <p className="text-sm sm:text-base font-bold text-dark-charcoal tabular-nums">
+                {formatRupiah(price)}
+              </p>
+              <span className="text-[11px] text-taupe-brown">Harga perkiraan</span>
+            </div>
+          </div>
+
+          <footer className="px-2.5 pb-2.5 sm:px-3 sm:pb-3">
+            <a
+              href={waUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full inline-flex items-center justify-center gap-1.5 min-h-[38px] px-2.5 py-1.5 rounded-lg bg-whatsapp-green text-pure-white text-xs font-semibold hover:opacity-90 transition-opacity"
+            >
+              <span className="material-symbols-outlined" aria-hidden="true">chat</span>
+              <span>Pesan lewat WhatsApp</span>
+            </a>
+          </footer>
+        </article>
+      );
+    }
+
+    function App() {
+      const [products, setProducts] = useState([]);
+      const [loading, setLoading] = useState(true);
+      const [error, setError] = useState(null);
+      const [searchQuery, setSearchQuery] = useState("");
+      const [selectedCategory, setSelectedCategory] = useState("all");
+
+      useEffect(() => {
+        async function fetchProducts() {
+          try {
+            const res = await fetch("https://fakestoreapi.com/products");
+            if (!res.ok) {
+              throw new Error(`Gagal memuat data (status: ${res.status})`);
+            }
+            const data = await res.json();
+            const list = (data.products || data).filter(
+              (item) => item.category !== "electronics"
+            );
+            setProducts(list);
+          } catch (err) {
+            setError(err.message || "Terjadi kesalahan saat memuat produk.");
+          } finally {
+            setLoading(false);
+          }
+        }
+
+        fetchProducts();
+      }, []);
+
+      const categories = ["all", ...new Set(products.map((item) => item.category))];
+
+      const filteredProducts = products.filter((item) => {
+        const matchesTitle = item.title
+          .toLowerCase()
+          .includes(searchQuery.toLowerCase());
+        const matchesCategory =
+          selectedCategory === "all" || item.category === selectedCategory;
+        return matchesTitle && matchesCategory;
+      });
+
+      return (
+        <div className="min-h-screen flex flex-col max-w-7xl mx-auto px-4 md:px-6 py-4 md:py-6 gap-5">
+          {/* Navigasi Kembali */}
+          <div>
+            <a
+              href="../cv-landing-page/index.html"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-deep-dusty-rose hover:underline"
+            >
+              <span>&larr; Kembali ke Beranda</span>
+            </a>
+          </div>
+
+          {/* Header Toko */}
+          <header className="flex items-center justify-between gap-4 border-b border-soft-beige pb-4">
+            <div className="flex flex-col gap-0.5">
+              <h1 className="font-display text-[26px] md:text-[32px] font-semibold text-dark-charcoal tracking-tight leading-tight">
+                PETALÉ
+              </h1>
+              <p className="text-xs sm:text-sm text-taupe-brown">
+                Korean Casual Fashion
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3">
+              {!loading && !error && (
+                <span className="hidden sm:inline text-xs font-medium text-taupe-brown tabular-nums">
+                  {filteredProducts.length} produk
+                </span>
+              )}
+              <a
+                href={`https://wa.me/62812xxxx?text=${encodeURIComponent("Halo PETALÉ, saya mau tanya koleksi produknya.")}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full bg-whatsapp-green text-pure-white text-xs sm:text-sm font-semibold hover:opacity-90 transition-opacity"
+              >
+                <span className="material-symbols-outlined" aria-hidden="true">chat</span>
+                <span>Chat Admin</span>
+              </a>
+            </div>
+          </header>
+
+          {loading && (
+            <div className="text-center py-12 px-4 bg-pure-white border border-soft-beige rounded-xl text-taupe-brown">
+              Memuat daftar produk...
+            </div>
+          )}
+
+          {error && (
+            <div className="text-center py-12 px-4 bg-[#fdf5f5] border border-[#f0d4d4] rounded-xl text-soft-brick-red">
+              {error}
+            </div>
+          )}
+
+          {!loading && !error && (
+            <>
+              {/* Pencarian & Filter */}
+              <section
+                aria-label="Pencarian dan filter produk"
+                className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3"
+              >
+                <div className="relative flex items-center w-full lg:max-w-sm min-h-[48px] bg-pure-white border border-soft-beige rounded-lg px-3 focus-within:border-dusty-rose focus-within:ring-1 focus-within:ring-dusty-rose">
+                  <span className="material-symbols-outlined text-taupe-brown mr-2" aria-hidden="true">
+                    search
+                  </span>
+                  <input
+                    type="text"
+                    aria-label="Cari nama produk"
+                    placeholder="Cari nama produk..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full bg-transparent border-0 p-0 text-base text-dark-charcoal placeholder:text-taupe-brown focus:ring-0"
+                  />
+                </div>
+
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3 lg:flex-1 lg:justify-end">
+                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+                    {categories.map((cat) => {
+                      const isSelected = selectedCategory === cat;
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => setSelectedCategory(cat)}
+                          className={
+                            isSelected
+                              ? "shrink-0 min-h-[40px] px-4 py-1.5 rounded-full bg-dusty-rose text-dark-charcoal text-xs sm:text-sm font-semibold capitalize transition-colors"
+                              : "shrink-0 min-h-[40px] px-4 py-1.5 rounded-full border border-soft-beige bg-pure-white text-dark-charcoal text-xs sm:text-sm font-medium capitalize hover:bg-soft-blush transition-colors"
+                          }
+                        >
+                          {cat === "all" ? "Semua" : cat}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <select
+                    aria-label="Filter kategori"
+                    value={selectedCategory}
+                    onChange={(e) => setSelectedCategory(e.target.value)}
+                    className="min-h-[44px] px-3 py-2 rounded-lg border border-soft-beige bg-pure-white text-sm text-dark-charcoal capitalize focus:border-dusty-rose focus:ring-1 focus:ring-dusty-rose"
+                  >
+                    {categories.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat === "all" ? "Semua Kategori" : cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </section>
+
+              {/* Grid Produk */}
+              {filteredProducts.length === 0 ? (
+                <div className="flex flex-col items-center justify-center text-center py-12 px-4 gap-3 bg-pure-white border border-soft-beige rounded-xl">
+                  <div className="w-12 h-12 rounded-full bg-soft-blush flex items-center justify-center text-deep-dusty-rose">
+                    <span className="material-symbols-outlined" aria-hidden="true">search_off</span>
+                  </div>
+                  <p className="text-sm text-taupe-brown">Produk tidak ditemukan</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("");
+                      setSelectedCategory("all");
+                    }}
+                    className="min-h-[44px] px-5 py-2 rounded-lg bg-dusty-rose text-dark-charcoal text-sm font-semibold hover:bg-deep-dusty-rose hover:text-pure-white transition-colors"
+                  >
+                    Lihat Semua Koleksi
+                  </button>
+                </div>
+              ) : (
+                <main className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 items-stretch">
+                  {filteredProducts.map((item) => (
+                    <ProductCard
+                      key={item.id}
+                      thumbnail={item.thumbnail || item.image}
+                      title={item.title}
+                      category={item.category}
+                      price={item.price}
+                    />
+                  ))}
+                </main>
+              )}
+            </>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
