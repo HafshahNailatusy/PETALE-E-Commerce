@@ -65,7 +65,16 @@
       }).format(usdPrice * KURS_USD_IDR);
     }
 
-    function ProductCard({ thumbnail, title, category, price }) {
+    function formatRupiahRaw(idrAmount) {
+      return new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        maximumFractionDigits: 0,
+      }).format(idrAmount);
+    }
+
+    function ProductCard({ item, onAddToCart }) {
+      const { thumbnail, title, category, price } = item;
       const waMessage = `Halo, saya mau pesan ${title}. Apakah masih tersedia?`;
       const waUrl = `https://wa.me/62812xxxx?text=${encodeURIComponent(waMessage)}`;
 
@@ -96,15 +105,24 @@
             </div>
           </div>
 
-          <footer className="px-2.5 pb-2.5 sm:px-3 sm:pb-3">
+          <footer className="px-2.5 pb-2.5 sm:px-3 sm:pb-3 flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onAddToCart(item)}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[38px] px-2.5 py-1.5 rounded-lg bg-dusty-rose text-pure-white text-xs font-semibold hover:bg-deep-dusty-rose transition-colors"
+            >
+              <span className="material-symbols-outlined" aria-hidden="true">shopping_cart</span>
+              <span>Keranjang</span>
+            </button>
             <a
               href={waUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full inline-flex items-center justify-center gap-1.5 min-h-[38px] px-2.5 py-1.5 rounded-lg bg-whatsapp-green text-pure-white text-xs font-semibold hover:opacity-90 transition-opacity"
+              aria-label={`Pesan ${title} lewat WhatsApp`}
+              title="Pesan lewat WhatsApp"
+              className="shrink-0 inline-flex items-center justify-center w-[38px] h-[38px] rounded-lg bg-whatsapp-green text-pure-white hover:opacity-90 transition-opacity"
             >
               <span className="material-symbols-outlined" aria-hidden="true">chat</span>
-              <span>Pesan lewat WhatsApp</span>
             </a>
           </footer>
         </article>
@@ -118,17 +136,38 @@
       const [searchQuery, setSearchQuery] = useState("");
       const [selectedCategory, setSelectedCategory] = useState("all");
 
+      // View & Cart state
+      const [view, setView] = useState("catalog"); // "catalog" | "cart" | "checkout"
+      const [cart, setCart] = useState([]);
+
+      // Checkout form state
+      const [customerName, setCustomerName] = useState("");
+      const [customerWa, setCustomerWa] = useState("");
+      const [customerAddress, setCustomerAddress] = useState("");
+      const [customerCity, setCustomerCity] = useState("");
+      const [customerNote, setCustomerNote] = useState("");
+      const [shippingMethod, setShippingMethod] = useState("reguler"); // "reguler" | "sameday"
+      const [paymentMethod, setPaymentMethod] = useState("qris"); // "qris" | "wa"
+
       useEffect(() => {
         async function fetchProducts() {
           try {
-            const res = await fetch("https://fakestoreapi.com/products");
+            const res = await fetch(
+              "https://raw.githubusercontent.com/arturayupov/womens-fashion-catalog-open-data/main/data/products.json"
+            );
             if (!res.ok) {
               throw new Error(`Gagal memuat data (status: ${res.status})`);
             }
-            const data = await res.json();
-            const list = (data.products || data).filter(
-              (item) => item.category !== "electronics"
-            );
+            const json = await res.json();
+            const list = (Array.isArray(json) ? json : [])
+              .slice(0, 24)
+              .map((item) => ({
+                id: String(item.id),
+                title: item.title || "Produk Fashion",
+                category: item.product_type || item.category?.name || "Fashion",
+                price: Number(item.price?.min_usd || 0),
+                thumbnail: item.images?.[0]?.url || item.featured_image || "",
+              }));
             setProducts(list);
           } catch (err) {
             setError(err.message || "Terjadi kesalahan saat memuat produk.");
@@ -151,13 +190,88 @@
         return matchesTitle && matchesCategory;
       });
 
+      function handleAddToCart(product) {
+        setCart((prev) => {
+          const existing = prev.find((c) => c.id === product.id);
+          if (existing) {
+            return prev.map((c) =>
+              c.id === product.id ? { ...c, qty: c.qty + 1 } : c
+            );
+          }
+          return [...prev, { ...product, qty: 1 }];
+        });
+      }
+
+      function handleUpdateQty(id, delta) {
+        setCart((prev) =>
+          prev
+            .map((c) => (c.id === id ? { ...c, qty: c.qty + delta } : c))
+            .filter((c) => c.qty > 0)
+        );
+      }
+
+      function handleRemoveFromCart(id) {
+        setCart((prev) => prev.filter((c) => c.id !== id));
+      }
+
+      const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
+      const subtotalIdr = cart.reduce(
+        (sum, item) => sum + Math.round(item.price * KURS_USD_IDR) * item.qty,
+        0
+      );
+      const shippingCost = shippingMethod === "sameday" ? 30000 : 15000;
+      const totalPayment = subtotalIdr + shippingCost;
+
+      function handleCheckoutWhatsApp() {
+        const itemsText = cart
+          .map(
+            (item, idx) =>
+              `${idx + 1}. ${item.title} (${item.qty}x ${formatRupiah(item.price)}) = ${formatRupiahRaw(Math.round(item.price * KURS_USD_IDR) * item.qty)}`
+          )
+          .join("\n");
+
+        const shippingLabel =
+          shippingMethod === "sameday"
+            ? "Same Day (Rp 30.000)"
+            : "Reguler 2-4 hari (Rp 15.000)";
+        const paymentLabel =
+          paymentMethod === "qris"
+            ? "QRIS / Transfer Bank (BCA, Mandiri)"
+            : "Konfirmasi via WhatsApp Admin";
+
+        const message = [
+          "Halo PETALÉ, saya mau buat pesanan:",
+          "",
+          "*Daftar Pesanan:*",
+          itemsText,
+          "",
+          `Subtotal Produk: ${formatRupiahRaw(subtotalIdr)}`,
+          `Ongkos Kirim (${shippingLabel}): ${formatRupiahRaw(shippingCost)}`,
+          `*Total Pembayaran: ${formatRupiahRaw(totalPayment)}*`,
+          "",
+          "*Data Pengiriman:*",
+          `Nama: ${customerName || "-"}`,
+          `WhatsApp: ${customerWa || "-"}`,
+          `Alamat: ${customerAddress || "-"}`,
+          `Kota/Kabupaten: ${customerCity || "-"}`,
+          `Catatan: ${customerNote || "-"}`,
+          `Metode Pembayaran: ${paymentLabel}`,
+        ].join("\n");
+
+        window.open(
+          `https://wa.me/62812xxxx?text=${encodeURIComponent(message)}`,
+          "_blank",
+          "noopener,noreferrer"
+        );
+      }
+
       return (
         <div className="min-h-screen flex flex-col max-w-7xl mx-auto px-4 md:px-6 py-4 md:py-6 gap-5">
-          {/* Navigasi Kembali */}
+          {/* Navigasi Kembali ke Portofolio */}
           <div>
             <a
-              href="../cv-landing-page/index.html"
-              className="inline-flex items-center gap-1 text-sm font-semibold text-deep-dusty-rose hover:underline"
+              href="index.html"
+              className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-deep-dusty-rose hover:underline"
             >
               <span>&larr; Kembali ke Beranda</span>
             </a>
@@ -165,134 +279,574 @@
 
           {/* Header Toko */}
           <header className="flex items-center justify-between gap-4 border-b border-soft-beige pb-4">
-            <div className="flex flex-col gap-0.5">
+            <div
+              className="flex flex-col gap-0.5 cursor-pointer"
+              onClick={() => setView("catalog")}
+            >
               <h1 className="font-display text-[26px] md:text-[32px] font-semibold text-dark-charcoal tracking-tight leading-tight">
                 PETALÉ
               </h1>
               <p className="text-xs sm:text-sm text-taupe-brown">
-                Korean Casual Fashion
+                Personal Elegance, Timeless Appeal, Lovely Essence
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
-              {!loading && !error && (
-                <span className="hidden sm:inline text-xs font-medium text-taupe-brown tabular-nums">
-                  {filteredProducts.length} produk
-                </span>
-              )}
-              <a
-                href={`https://wa.me/62812xxxx?text=${encodeURIComponent("Halo PETALÉ, saya mau tanya koleksi produknya.")}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="shrink-0 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-full bg-whatsapp-green text-pure-white text-xs sm:text-sm font-semibold hover:opacity-90 transition-opacity"
+            <div className="flex items-center gap-3 sm:gap-5">
+              <button
+                type="button"
+                onClick={() => setView("catalog")}
+                className={`text-sm font-medium transition-colors ${
+                  view === "catalog"
+                    ? "text-deep-dusty-rose font-semibold"
+                    : "text-taupe-brown hover:text-dark-charcoal"
+                }`}
               >
-                <span className="material-symbols-outlined" aria-hidden="true">chat</span>
-                <span>Chat Admin</span>
-              </a>
+                Katalog
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setView("cart")}
+                className={`inline-flex items-center gap-2 min-h-[40px] px-4 py-1.5 rounded-full text-sm font-semibold transition-colors ${
+                  view === "cart" || view === "checkout"
+                    ? "bg-dusty-rose text-pure-white"
+                    : "bg-soft-blush text-dark-charcoal hover:bg-dusty-rose hover:text-pure-white"
+                }`}
+              >
+                <span className="material-symbols-outlined" aria-hidden="true">shopping_bag</span>
+                <span>Keranjang</span>
+                <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-pure-white text-deep-dusty-rose text-xs font-bold tabular-nums">
+                  {totalItems}
+                </span>
+              </button>
             </div>
           </header>
 
-          {loading && (
-            <div className="text-center py-12 px-4 bg-pure-white border border-soft-beige rounded-xl text-taupe-brown">
-              Memuat daftar produk...
-            </div>
-          )}
-
-          {error && (
-            <div className="text-center py-12 px-4 bg-[#fdf5f5] border border-[#f0d4d4] rounded-xl text-soft-brick-red">
-              {error}
-            </div>
-          )}
-
-          {!loading && !error && (
+          {/* VIEW 1: KATALOG */}
+          {view === "catalog" && (
             <>
-              {/* Pencarian & Filter */}
-              <section
-                aria-label="Pencarian dan filter produk"
-                className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3"
-              >
-                <div className="relative flex items-center w-full lg:max-w-sm min-h-[48px] bg-pure-white border border-soft-beige rounded-lg px-3 focus-within:border-dusty-rose focus-within:ring-1 focus-within:ring-dusty-rose">
-                  <span className="material-symbols-outlined text-taupe-brown mr-2" aria-hidden="true">
-                    search
-                  </span>
-                  <input
-                    type="text"
-                    aria-label="Cari nama produk"
-                    placeholder="Cari nama produk..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full bg-transparent border-0 p-0 text-base text-dark-charcoal placeholder:text-taupe-brown focus:ring-0"
-                  />
+              {loading && (
+                <div className="text-center py-12 px-4 bg-pure-white border border-soft-beige rounded-xl text-taupe-brown">
+                  Memuat daftar produk...
                 </div>
+              )}
 
-                <div className="flex flex-col sm:flex-row sm:items-center gap-3 lg:flex-1 lg:justify-end">
-                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
-                    {categories.map((cat) => {
-                      const isSelected = selectedCategory === cat;
-                      return (
-                        <button
-                          key={cat}
-                          type="button"
-                          onClick={() => setSelectedCategory(cat)}
-                          className={
-                            isSelected
-                              ? "shrink-0 min-h-[40px] px-4 py-1.5 rounded-full bg-dusty-rose text-dark-charcoal text-xs sm:text-sm font-semibold capitalize transition-colors"
-                              : "shrink-0 min-h-[40px] px-4 py-1.5 rounded-full border border-soft-beige bg-pure-white text-dark-charcoal text-xs sm:text-sm font-medium capitalize hover:bg-soft-blush transition-colors"
-                          }
-                        >
-                          {cat === "all" ? "Semua" : cat}
-                        </button>
-                      );
-                    })}
-                  </div>
+              {error && (
+                <div className="text-center py-12 px-4 bg-[#fdf5f5] border border-[#f0d4d4] rounded-xl text-soft-brick-red">
+                  {error}
+                </div>
+              )}
 
-                  <select
-                    aria-label="Filter kategori"
-                    value={selectedCategory}
-                    onChange={(e) => setSelectedCategory(e.target.value)}
-                    className="min-h-[44px] px-3 py-2 rounded-lg border border-soft-beige bg-pure-white text-sm text-dark-charcoal capitalize focus:border-dusty-rose focus:ring-1 focus:ring-dusty-rose"
+              {!loading && !error && (
+                <>
+                  {/* Pencarian & Filter */}
+                  <section
+                    aria-label="Pencarian dan filter produk"
+                    className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3"
                   >
-                    {categories.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat === "all" ? "Semua Kategori" : cat}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </section>
+                    <div className="relative flex items-center w-full lg:max-w-sm min-h-[44px] bg-pure-white border border-soft-beige rounded-lg px-3 focus-within:border-dusty-rose focus-within:ring-1 focus-within:ring-dusty-rose">
+                      <span className="material-symbols-outlined text-taupe-brown mr-2" aria-hidden="true">
+                        search
+                      </span>
+                      <input
+                        type="text"
+                        aria-label="Cari nama produk"
+                        placeholder="Cari nama produk..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="w-full bg-transparent border-0 p-0 text-sm sm:text-base text-dark-charcoal placeholder:text-taupe-brown focus:ring-0"
+                      />
+                    </div>
 
-              {/* Grid Produk */}
-              {filteredProducts.length === 0 ? (
-                <div className="flex flex-col items-center justify-center text-center py-12 px-4 gap-3 bg-pure-white border border-soft-beige rounded-xl">
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-3 lg:flex-1 lg:justify-end">
+                      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+                        {categories.map((cat) => {
+                          const isSelected = selectedCategory === cat;
+                          return (
+                            <button
+                              key={cat}
+                              type="button"
+                              onClick={() => setSelectedCategory(cat)}
+                              className={
+                                isSelected
+                                  ? "shrink-0 min-h-[38px] px-4 py-1.5 rounded-full bg-dusty-rose text-pure-white text-xs sm:text-sm font-semibold capitalize transition-colors"
+                                  : "shrink-0 min-h-[38px] px-4 py-1.5 rounded-full border border-soft-beige bg-pure-white text-dark-charcoal text-xs sm:text-sm font-medium capitalize hover:bg-soft-blush transition-colors"
+                              }
+                            >
+                              {cat === "all" ? "Semua" : cat}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <select
+                        aria-label="Filter kategori"
+                        value={selectedCategory}
+                        onChange={(e) => setSelectedCategory(e.target.value)}
+                        className="min-h-[40px] px-3 py-1.5 rounded-lg border border-soft-beige bg-pure-white text-sm text-dark-charcoal capitalize focus:border-dusty-rose focus:ring-1 focus:ring-dusty-rose"
+                      >
+                        {categories.map((cat) => (
+                          <option key={cat} value={cat}>
+                            {cat === "all" ? "Semua Kategori" : cat}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </section>
+
+                  {/* Grid Produk */}
+                  {filteredProducts.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center text-center py-12 px-4 gap-3 bg-pure-white border border-soft-beige rounded-xl">
+                      <div className="w-12 h-12 rounded-full bg-soft-blush flex items-center justify-center text-deep-dusty-rose">
+                        <span className="material-symbols-outlined" aria-hidden="true">search_off</span>
+                      </div>
+                      <p className="text-sm text-taupe-brown">Produk tidak ditemukan</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery("");
+                          setSelectedCategory("all");
+                        }}
+                        className="min-h-[40px] px-5 py-2 rounded-lg bg-dusty-rose text-pure-white text-sm font-semibold hover:bg-deep-dusty-rose transition-colors"
+                      >
+                        Lihat Semua Koleksi
+                      </button>
+                    </div>
+                  ) : (
+                    <main className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 items-stretch">
+                      {filteredProducts.map((item) => (
+                        <ProductCard
+                          key={item.id}
+                          item={item}
+                          onAddToCart={handleAddToCart}
+                        />
+                      ))}
+                    </main>
+                  )}
+                </>
+              )}
+            </>
+          )}
+
+          {/* VIEW 2: KERANJANG BELANJA */}
+          {view === "cart" && (
+            <section className="flex flex-col gap-4">
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setView("catalog")}
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-taupe-brown hover:text-dark-charcoal"
+                >
+                  <span>&larr; Lanjut Belanja di Katalog</span>
+                </button>
+                <h2 className="font-display text-2xl sm:text-[28px] font-semibold text-dark-charcoal mt-2">
+                  Keranjang Belanja
+                </h2>
+              </div>
+
+              {cart.length === 0 ? (
+                <div className="flex flex-col items-center justify-center text-center py-14 px-4 gap-3 bg-pure-white border border-soft-beige rounded-xl">
                   <div className="w-12 h-12 rounded-full bg-soft-blush flex items-center justify-center text-deep-dusty-rose">
-                    <span className="material-symbols-outlined" aria-hidden="true">search_off</span>
+                    <span className="material-symbols-outlined" aria-hidden="true">shopping_bag</span>
                   </div>
-                  <p className="text-sm text-taupe-brown">Produk tidak ditemukan</p>
+                  <p className="text-sm text-taupe-brown">
+                    Keranjang belanjamu masih kosong. Yuk pilih produk favoritmu!
+                  </p>
                   <button
                     type="button"
-                    onClick={() => {
-                      setSearchQuery("");
-                      setSelectedCategory("all");
-                    }}
-                    className="min-h-[44px] px-5 py-2 rounded-lg bg-dusty-rose text-dark-charcoal text-sm font-semibold hover:bg-deep-dusty-rose hover:text-pure-white transition-colors"
+                    onClick={() => setView("catalog")}
+                    className="min-h-[42px] px-5 py-2 rounded-lg bg-dusty-rose text-pure-white text-sm font-semibold hover:bg-deep-dusty-rose transition-colors"
                   >
-                    Lihat Semua Koleksi
+                    Lihat Katalog
                   </button>
                 </div>
               ) : (
-                <main className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 items-stretch">
-                  {filteredProducts.map((item) => (
-                    <ProductCard
-                      key={item.id}
-                      thumbnail={item.thumbnail || item.image}
-                      title={item.title}
-                      category={item.category}
-                      price={item.price}
-                    />
-                  ))}
-                </main>
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+                  {/* Daftar Item Keranjang */}
+                  <div className="lg:col-span-2 bg-pure-white border border-soft-beige rounded-xl divide-y divide-soft-beige">
+                    {cart.map((item) => (
+                      <div
+                        key={item.id}
+                        className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className="w-20 h-24 shrink-0 bg-pure-white border border-soft-beige/70 rounded-lg p-2 flex items-center justify-center">
+                            <img
+                              src={item.thumbnail}
+                              alt={item.title}
+                              className="w-full h-full object-contain"
+                            />
+                          </div>
+                          <div className="flex flex-col gap-1">
+                            <span className="text-xs capitalize text-taupe-brown">
+                              {item.category}
+                            </span>
+                            <h3 className="text-sm sm:text-base font-semibold text-dark-charcoal line-clamp-2">
+                              {item.title}
+                            </h3>
+                            <p className="text-sm sm:text-base font-bold text-dark-charcoal tabular-nums mt-1">
+                              {formatRupiah(item.price)}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-end gap-3">
+                          <div className="inline-flex items-center border border-soft-beige rounded-lg bg-warm-ivory">
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateQty(item.id, -1)}
+                              aria-label="Kurangi jumlah"
+                              className="w-9 h-9 flex items-center justify-center text-dark-charcoal hover:bg-soft-blush rounded-l-lg"
+                            >
+                              -
+                            </button>
+                            <span className="w-9 text-center text-sm font-semibold tabular-nums">
+                              {item.qty}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateQty(item.id, 1)}
+                              aria-label="Tambah jumlah"
+                              className="w-9 h-9 flex items-center justify-center text-dark-charcoal hover:bg-soft-blush rounded-r-lg"
+                            >
+                              +
+                            </button>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveFromCart(item.id)}
+                            aria-label="Hapus produk"
+                            className="w-9 h-9 flex items-center justify-center text-taupe-brown hover:text-soft-brick-red rounded-lg hover:bg-soft-blush transition-colors"
+                          >
+                            <span className="material-symbols-outlined" aria-hidden="true">delete</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Ringkasan Belanja */}
+                  <aside className="bg-pure-white border border-soft-beige rounded-xl p-5 flex flex-col gap-4">
+                    <h3 className="text-lg font-semibold text-dark-charcoal">
+                      Ringkasan Belanja
+                    </h3>
+
+                    <div className="flex flex-col gap-2 text-sm border-b border-soft-beige pb-4">
+                      <div className="flex justify-between text-taupe-brown">
+                        <span>Subtotal ({totalItems} produk)</span>
+                        <span className="font-semibold text-dark-charcoal tabular-nums">
+                          {formatRupiahRaw(subtotalIdr)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-taupe-brown">
+                        <span>Ongkos Kirim</span>
+                        <span>Dihitung saat checkout</span>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-between items-center">
+                      <span className="text-base font-semibold text-dark-charcoal">
+                        Total Sementara
+                      </span>
+                      <span className="text-lg font-bold text-dark-charcoal tabular-nums">
+                        {formatRupiahRaw(subtotalIdr)}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-col gap-2.5 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setView("checkout")}
+                        className="w-full min-h-[44px] px-4 py-2.5 rounded-lg bg-dusty-rose text-pure-white text-sm font-semibold hover:bg-deep-dusty-rose transition-colors"
+                      >
+                        Lanjut ke Checkout &rarr;
+                      </button>
+
+                      <a
+                        href={`https://wa.me/62812xxxx?text=${encodeURIComponent("Halo PETALÉ, saya mau tanya tentang isi keranjang saya.")}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full min-h-[44px] px-4 py-2.5 rounded-lg border border-soft-beige bg-pure-white text-dark-charcoal text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-soft-blush transition-colors"
+                      >
+                        <span className="material-symbols-outlined" aria-hidden="true">chat</span>
+                        <span>Tanya Admin via WhatsApp</span>
+                      </a>
+                    </div>
+                  </aside>
+                </div>
               )}
-            </>
+            </section>
+          )}
+
+          {/* VIEW 3: CHECKOUT PESANAN */}
+          {view === "checkout" && (
+            <section className="flex flex-col gap-4">
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setView("cart")}
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-taupe-brown hover:text-dark-charcoal"
+                >
+                  <span>&larr; Kembali ke Keranjang</span>
+                </button>
+                <h2 className="font-display text-2xl sm:text-[28px] font-semibold text-dark-charcoal mt-2">
+                  Checkout Pesanan
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+                {/* Form Pengiriman & Pembayaran */}
+                <div className="lg:col-span-2 flex flex-col gap-5">
+                  {/* Alamat Pengiriman */}
+                  <div className="bg-pure-white border border-soft-beige rounded-xl p-5 flex flex-col gap-4">
+                    <h3 className="text-base font-semibold text-dark-charcoal">
+                      Alamat Pengiriman
+                    </h3>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-medium text-taupe-brown mb-1">
+                          Nama Lengkap
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Contoh: Nadia Putri"
+                          value={customerName}
+                          onChange={(e) => setCustomerName(e.target.value)}
+                          className="w-full rounded-lg border border-soft-beige bg-warm-ivory px-3 py-2 text-sm text-dark-charcoal focus:border-dusty-rose focus:ring-1 focus:ring-dusty-rose"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-taupe-brown mb-1">
+                          Nomor WhatsApp
+                        </label>
+                        <input
+                          type="tel"
+                          placeholder="Contoh: 0812-3456-7890"
+                          value={customerWa}
+                          onChange={(e) => setCustomerWa(e.target.value)}
+                          className="w-full rounded-lg border border-soft-beige bg-warm-ivory px-3 py-2 text-sm text-dark-charcoal focus:border-dusty-rose focus:ring-1 focus:ring-dusty-rose"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-taupe-brown mb-1">
+                        Alamat Lengkap
+                      </label>
+                      <textarea
+                        rows="2"
+                        placeholder="Nama jalan, nomor rumah, kecamatan..."
+                        value={customerAddress}
+                        onChange={(e) => setCustomerAddress(e.target.value)}
+                        className="w-full rounded-lg border border-soft-beige bg-warm-ivory px-3 py-2 text-sm text-dark-charcoal focus:border-dusty-rose focus:ring-1 focus:ring-dusty-rose"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-medium text-taupe-brown mb-1">
+                          Kota / Kabupaten
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Contoh: Jakarta Selatan"
+                          value={customerCity}
+                          onChange={(e) => setCustomerCity(e.target.value)}
+                          className="w-full rounded-lg border border-soft-beige bg-warm-ivory px-3 py-2 text-sm text-dark-charcoal focus:border-dusty-rose focus:ring-1 focus:ring-dusty-rose"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-taupe-brown mb-1">
+                          Catatan Pesanan (Opsional)
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Contoh: Tolong bungkus rapi untuk kado"
+                          value={customerNote}
+                          onChange={(e) => setCustomerNote(e.target.value)}
+                          className="w-full rounded-lg border border-soft-beige bg-warm-ivory px-3 py-2 text-sm text-dark-charcoal focus:border-dusty-rose focus:ring-1 focus:ring-dusty-rose"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Metode Pengiriman */}
+                  <div className="bg-pure-white border border-soft-beige rounded-xl p-5 flex flex-col gap-3">
+                    <h3 className="text-base font-semibold text-dark-charcoal">
+                      Metode Pengiriman
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <label
+                        className={`flex items-start justify-between p-3.5 rounded-lg border cursor-pointer transition-colors ${
+                          shippingMethod === "reguler"
+                            ? "border-dusty-rose bg-soft-blush/50"
+                            : "border-soft-beige bg-warm-ivory"
+                        }`}
+                      >
+                        <div className="flex items-start gap-2.5">
+                          <input
+                            type="radio"
+                            name="shipping"
+                            checked={shippingMethod === "reguler"}
+                            onChange={() => setShippingMethod("reguler")}
+                            className="mt-1 text-dusty-rose focus:ring-dusty-rose"
+                          />
+                          <div>
+                            <p className="text-sm font-semibold text-dark-charcoal">
+                              Reguler (2–4 hari)
+                            </p>
+                            <p className="text-xs text-taupe-brown">JNE / J&amp;T Express</p>
+                          </div>
+                        </div>
+                        <span className="text-sm font-semibold text-dark-charcoal tabular-nums">
+                          Rp 15.000
+                        </span>
+                      </label>
+
+                      <label
+                        className={`flex items-start justify-between p-3.5 rounded-lg border cursor-pointer transition-colors ${
+                          shippingMethod === "sameday"
+                            ? "border-dusty-rose bg-soft-blush/50"
+                            : "border-soft-beige bg-warm-ivory"
+                        }`}
+                      >
+                        <div className="flex items-start gap-2.5">
+                          <input
+                            type="radio"
+                            name="shipping"
+                            checked={shippingMethod === "sameday"}
+                            onChange={() => setShippingMethod("sameday")}
+                            className="mt-1 text-dusty-rose focus:ring-dusty-rose"
+                          />
+                          <div>
+                            <p className="text-sm font-semibold text-dark-charcoal">
+                              Same Day
+                            </p>
+                            <p className="text-xs text-taupe-brown">Khusus area Jabodetabek</p>
+                          </div>
+                        </div>
+                        <span className="text-sm font-semibold text-dark-charcoal tabular-nums">
+                          Rp 30.000
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Metode Pembayaran */}
+                  <div className="bg-pure-white border border-soft-beige rounded-xl p-5 flex flex-col gap-3">
+                    <h3 className="text-base font-semibold text-dark-charcoal">
+                      Metode Pembayaran
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <label
+                        className={`flex items-center gap-2.5 p-3.5 rounded-lg border cursor-pointer transition-colors ${
+                          paymentMethod === "qris"
+                            ? "border-dusty-rose bg-soft-blush/50"
+                            : "border-soft-beige bg-warm-ivory"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="payment"
+                          checked={paymentMethod === "qris"}
+                          onChange={() => setPaymentMethod("qris")}
+                          className="text-dusty-rose focus:ring-dusty-rose"
+                        />
+                        <span className="text-sm font-medium text-dark-charcoal">
+                          QRIS / Transfer Bank (BCA, Mandiri)
+                        </span>
+                      </label>
+
+                      <label
+                        className={`flex items-center gap-2.5 p-3.5 rounded-lg border cursor-pointer transition-colors ${
+                          paymentMethod === "wa"
+                            ? "border-dusty-rose bg-soft-blush/50"
+                            : "border-soft-beige bg-warm-ivory"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="payment"
+                          checked={paymentMethod === "wa"}
+                          onChange={() => setPaymentMethod("wa")}
+                          className="text-dusty-rose focus:ring-dusty-rose"
+                        />
+                        <span className="text-sm font-medium text-dark-charcoal">
+                          Konfirmasi via WhatsApp Admin
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Ringkasan Pesanan */}
+                <aside className="bg-pure-white border border-soft-beige rounded-xl p-5 flex flex-col gap-4">
+                  <h3 className="text-lg font-semibold text-dark-charcoal">
+                    Ringkasan Pesanan
+                  </h3>
+
+                  <div className="flex flex-col gap-3 divide-y divide-soft-beige/70 max-h-72 overflow-y-auto pr-1">
+                    {cart.map((item) => (
+                      <div key={item.id} className="pt-3 first:pt-0 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <img
+                            src={item.thumbnail}
+                            alt={item.title}
+                            className="w-11 h-12 shrink-0 object-contain border border-soft-beige rounded p-1 bg-pure-white"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-dark-charcoal truncate">
+                              {item.title}
+                            </p>
+                            <p className="text-xs text-taupe-brown">
+                              {item.qty} &times; {formatRupiah(item.price)}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="text-xs sm:text-sm font-semibold text-dark-charcoal tabular-nums shrink-0">
+                          {formatRupiahRaw(Math.round(item.price * KURS_USD_IDR) * item.qty)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-col gap-2 text-sm border-t border-b border-soft-beige py-3">
+                    <div className="flex justify-between text-taupe-brown">
+                      <span>Subtotal Produk</span>
+                      <span className="font-semibold text-dark-charcoal tabular-nums">
+                        {formatRupiahRaw(subtotalIdr)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-taupe-brown">
+                      <span>Ongkos Kirim</span>
+                      <span className="font-semibold text-dark-charcoal tabular-nums">
+                        {formatRupiahRaw(shippingCost)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-between items-center">
+                    <span className="text-base font-semibold text-dark-charcoal">
+                      Total Pembayaran
+                    </span>
+                    <span className="text-lg font-bold text-dark-charcoal tabular-nums">
+                      {formatRupiahRaw(totalPayment)}
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleCheckoutWhatsApp}
+                    className="w-full min-h-[46px] px-4 py-2.5 rounded-lg bg-whatsapp-green text-pure-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:opacity-90 transition-opacity"
+                  >
+                    <span className="material-symbols-outlined" aria-hidden="true">chat</span>
+                    <span>Buat Pesanan via WhatsApp</span>
+                  </button>
+                </aside>
+              </div>
+            </section>
           )}
         </div>
       );
