@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PETALÉ — Korean Casual &amp; Feminine Essentials</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'warm-ivory': '#FAF7F5',
+            'pure-white': '#FFFFFF',
+            'soft-beige': '#EAE0DA',
+            'dusty-rose': '#C87D87',
+            'deep-dusty-rose': '#A85E68',
+            'soft-blush': '#F6ECEE',
+            'dark-charcoal': '#2D2624',
+            'taupe-brown': '#6E625E',
+            'whatsapp-green': '#1F7A4C',
+          },
+          fontFamily: {
+            display: ['"Playfair Display"', 'serif'],
+            body: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    .material-symbols-outlined {
+      font-size: 18px;
+      line-height: 1;
+      vertical-align: middle;
+    }
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-up {
+      animation: fadeUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .delay-100 { animation-delay: 100ms; }
+    .delay-200 { animation-delay: 200ms; }
+    .delay-300 { animation-delay: 300ms; }
+  </style>
+</head>
+<body class="bg-warm-ivory text-dark-charcoal font-body antialiased">
+
+  <!-- Floating Capsule Navbar -->
+  <div class="sticky top-4 z-50 px-4 md:px-6">
+    <nav class="max-w-5xl mx-auto bg-pure-white/85 backdrop-blur-md border border-soft-beige rounded-full shadow-sm px-4 sm:px-6 h-14 flex items-center justify-between gap-4 transition-shadow duration-300 hover:shadow-md">
+      <a href="#beranda" class="font-display text-xl sm:text-2xl font-semibold text-dark-charcoal tracking-tight pl-1">
+        PETALÉ
+      </a>
+
+      <div class="hidden md:flex items-center gap-1 text-sm font-medium text-taupe-brown">
+        <a href="#beranda" class="px-3.5 py-1.5 rounded-full hover:bg-soft-blush hover:text-deep-dusty-rose transition-all duration-200">Beranda</a>
+        <a href="#about" class="px-3.5 py-1.5 rounded-full hover:bg-soft-blush hover:text-deep-dusty-rose transition-all duration-200">Tentang Kami</a>
+        <a href="#koleksi" class="px-3.5 py-1.5 rounded-full hover:bg-soft-blush hover:text-deep-dusty-rose transition-all duration-200">Kategori</a>
+        <a href="katalog.html" class="px-3.5 py-1.5 rounded-full hover:bg-soft-blush hover:text-deep-dusty-rose transition-all duration-200">Katalog</a>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a
+          href="katalog.html"
+          class="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-4 py-1.5 rounded-full bg-dusty-rose text-pure-white text-xs sm:text-sm font-semibold hover:bg-deep-dusty-rose hover:scale-[1.03] active:scale-95 transition-all duration-200 shadow-sm"
+        >
+          <span>Lihat Katalog</span>
+          <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+        </a>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Hero Section -->
+  <section id="beranda" class="max-w-7xl mx-auto px-4 md:px-6 py-10 md:py-16 animate-fade-up">
+    <div class="bg-pure-white border border-soft-beige rounded-2xl p-6 sm:p-10 md:p-14 grid grid-cols-1 lg:grid-cols-2 gap-8 items-center shadow-sm">
+      <div class="flex flex-col gap-5">
+        <span class="self-start px-3.5 py-1 rounded-full bg-soft-blush text-deep-dusty-rose text-xs font-semibold tracking-wide">
+          Korean Casual &amp; Feminine Essentials
+        </span>
+        <h1 class="font-display text-3xl sm:text-4xl md:text-5xl font-semibold text-dark-charcoal leading-tight">
+          Tampil Anggun &amp; Nyaman Setiap Hari Bersama PETALÉ
+        </h1>
+        <p class="text-sm sm:text-base text-taupe-brown leading-relaxed">
+          Koleksi fashion wanita bergaya Korean minimalist yang lembut, manis, dan mudah dipadupadankan untuk kuliah, kerja, maupun hangout santai. Pilih model favoritmu di katalog dan pesan langsung lewat WhatsApp.
+        </p>
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          <a
+            href="katalog.html"
+            class="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-2.5 rounded-full bg-dusty-rose text-pure-white text-sm font-semibold hover:bg-deep-dusty-rose transition-colors"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span>
+            <span>Jelajahi Katalog</span>
+          </a>
+          <a
+            href="https://wa.me/62812xxxx?text=Halo%20PETAL%C3%89%2C%20saya%20mau%20tanya%20koleksi%20pakaiannya."
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center justify-center gap-2 min-h-[46px] px-6 py-2.5 rounded-full bg-whatsapp-green text-pure-white text-sm font-semibold hover:opacity-90 transition-opacity"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">chat</span>
+            <span>Chat Admin</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 sm:gap-4">
+        <div class="bg-soft-blush/60 border border-soft-beige rounded-xl p-5 flex flex-col gap-2 hover:-translate-y-1 hover:shadow-md transition-all duration-300">
+          <span class="material-symbols-outlined text-deep-dusty-rose" aria-hidden="true">checkroom</span>
+          <h3 class="font-semibold text-sm sm:text-base text-dark-charcoal">Desain Minimalis</h3>
+          <p class="text-xs sm:text-sm text-taupe-brown">Potongan rapi dengan warna pastel yang lembut dan timeless.</p>
+        </div>
+        <div class="bg-soft-blush/60 border border-soft-beige rounded-xl p-5 flex flex-col gap-2 hover:-translate-y-1 hover:shadow-md transition-all duration-300">
+          <span class="material-symbols-outlined text-deep-dusty-rose" aria-hidden="true">spa</span>
+          <h3 class="font-semibold text-sm sm:text-base text-dark-charcoal">Bahan Nyaman</h3>
+          <p class="text-xs sm:text-sm text-taupe-brown">Adem dan ringan dipakai beraktivitas seharian.</p>
+        </div>
+        <div class="bg-soft-blush/60 border border-soft-beige rounded-xl p-5 flex flex-col gap-2 hover:-translate-y-1 hover:shadow-md transition-all duration-300">
+          <span class="material-symbols-outlined text-deep-dusty-rose" aria-hidden="true">search</span>
+          <h3 class="font-semibold text-sm sm:text-base text-dark-charcoal">Cari Cepat</h3>
+          <p class="text-xs sm:text-sm text-taupe-brown">Temukan pakaian berdasarkan nama atau kategori.</p>
+        </div>
+        <div class="bg-soft-blush/60 border border-soft-beige rounded-xl p-5 flex flex-col gap-2 hover:-translate-y-1 hover:shadow-md transition-all duration-300">
+          <span class="material-symbols-outlined text-deep-dusty-rose" aria-hidden="true">chat</span>
+          <h3 class="font-semibold text-sm sm:text-base text-dark-charcoal">Pesan Praktis</h3>
+          <p class="text-xs sm:text-sm text-taupe-brown">Checkout langsung terhubung ke WhatsApp admin.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- About Section -->
+  <section id="about" class="max-w-7xl mx-auto px-4 md:px-6 py-10 md:py-14 animate-fade-up delay-100">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <div class="lg:col-span-5 flex flex-col gap-3">
+        <span class="text-xs font-semibold uppercase tracking-wider text-deep-dusty-rose">
+          Tentang PETALÉ
+        </span>
+        <h2 class="font-display text-2xl sm:text-3xl font-semibold text-dark-charcoal leading-snug">
+          Personal Elegance, Timeless Appeal, Lovely Essence
+        </h2>
+      </div>
+      <div class="lg:col-span-7 bg-pure-white border border-soft-beige rounded-2xl p-6 sm:p-8 flex flex-col gap-4">
+        <p class="text-sm sm:text-base text-taupe-brown leading-relaxed">
+          <strong class="text-dark-charcoal">PETALÉ</strong> hadir untuk menemani gaya berpakaian remaja perempuan dan wanita muda usia 17–25 tahun yang menyukai sentuhan <em>Korean style</em>, kasual, feminin, dan minimalis.
+        </p>
+        <p class="text-sm sm:text-base text-taupe-brown leading-relaxed">
+          Kami percaya memilih pakaian seharusnya terasa mudah dan menyenangkan. Melalui katalog digital ini, kamu tidak perlu lagi menunggu kiriman foto satu per satu—cukup lihat koleksi lengkap kami, masukkan ke keranjang, dan kirim pesananmu langsung ke WhatsApp.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Kategori Pilihan -->
+  <section id="koleksi" class="max-w-7xl mx-auto px-4 md:px-6 py-10 md:py-14 animate-fade-up delay-200">
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+      <div>
+        <span class="text-xs font-semibold uppercase tracking-wider text-deep-dusty-rose">
+          Koleksi Kami
+        </span>
+        <h2 class="font-display text-2xl sm:text-3xl font-semibold text-dark-charcoal mt-1">
+          Pilihan Kategori Pakaian
+        </h2>
+      </div>
+      <a href="katalog.html" class="text-sm font-semibold text-deep-dusty-rose hover:underline">
+        Lihat semua produk &rarr;
+      </a>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+      <a href="katalog.html?category=Blouse" class="bg-pure-white border border-soft-beige rounded-xl p-4 flex items-center justify-between hover:border-dusty-rose hover:bg-soft-blush/40 transition-colors">
+        <span class="text-sm font-semibold text-dark-charcoal">Blouse</span>
+        <span class="material-symbols-outlined text-deep-dusty-rose" aria-hidden="true">arrow_forward</span>
+      </a>
+      <a href="katalog.html?category=Dress" class="bg-pure-white border border-soft-beige rounded-xl p-4 flex items-center justify-between hover:border-dusty-rose hover:bg-soft-blush/40 transition-colors">
+        <span class="text-sm font-semibold text-dark-charcoal">Dress</span>
+        <span class="material-symbols-outlined text-deep-dusty-rose" aria-hidden="true">arrow_forward</span>
+      </a>
+      <a href="katalog.html?category=Top" class="bg-pure-white border border-soft-beige rounded-xl p-4 flex items-center justify-between hover:border-dusty-rose hover:bg-soft-blush/40 transition-colors">
+        <span class="text-sm font-semibold text-dark-charcoal">Top</span>
+        <span class="material-symbols-outlined text-deep-dusty-rose" aria-hidden="true">arrow_forward</span>
+      </a>
+      <a href="katalog.html?category=Sweater" class="bg-pure-white border border-soft-beige rounded-xl p-4 flex items-center justify-between hover:border-dusty-rose hover:bg-soft-blush/40 transition-colors">
+        <span class="text-sm font-semibold text-dark-charcoal">Sweater</span>
+        <span class="material-symbols-outlined text-deep-dusty-rose" aria-hidden="true">arrow_forward</span>
+      </a>
+      <a href="katalog.html?category=Knit%20Top" class="bg-pure-white border border-soft-beige rounded-xl p-4 flex items-center justify-between hover:border-dusty-rose hover:bg-soft-blush/40 transition-colors">
+        <span class="text-sm font-semibold text-dark-charcoal">Knit Top</span>
+        <span class="material-symbols-outlined text-deep-dusty-rose" aria-hidden="true">arrow_forward</span>
+      </a>
+      <a href="katalog.html?category=Swimwear" class="bg-pure-white border border-soft-beige rounded-xl p-4 flex items-center justify-between hover:border-dusty-rose hover:bg-soft-blush/40 transition-colors">
+        <span class="text-sm font-semibold text-dark-charcoal">Swimwear</span>
+        <span class="material-symbols-outlined text-deep-dusty-rose" aria-hidden="true">arrow_forward</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="border-t border-soft-beige mt-8">
+    <div class="max-w-7xl mx-auto px-4 md:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm text-taupe-brown">
+      <p>&copy; 2026 <strong class="text-dark-charcoal">PETALÉ</strong>. Korean Casual &amp; Feminine Essentials.</p>
+      <div class="flex items-center gap-4">
+        <a href="#beranda" class="hover:text-dark-charcoal">Beranda</a>
+        <a href="#about" class="hover:text-dark-charcoal">Tentang Kami</a>
+        <a href="katalog.html" class="hover:text-dark-charcoal">Katalog</a>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>
